@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Shred Macro Tracker</title>
+  <style>
+    :root{
+      --bg:#0b1224;--card:#0f172a;--ink:#e5e7eb;--muted:#9aa4b2;
+      --br:#1f2937;--accent:#22d3ee;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;
+    }
+    *{box-sizing:border-box} html,body{height:100%}
+    body{margin:0;background:linear-gradient(180deg,#0b1224,#0d1731);color:var(--ink);
+      font-family:-apple-system,Inter,Segoe UI,Roboto,system-ui,sans-serif;line-height:1.35}
+    .app{max-width:640px;margin:0 auto;padding-bottom:92px}
+    header{position:sticky;top:0;z-index:3;background:rgba(15,23,42,.86);backdrop-filter:blur(8px);
+      border-bottom:1px solid var(--br);padding:14px 14px env(safe-area-inset-right) 14px}
+    h1{margin:0;font-size:18px;letter-spacing:.3px}
+    .pill{display:inline-flex;gap:8px;align-items:center;padding:6px 10px;border-radius:999px;
+      border:1px solid var(--br);color:var(--muted);margin-top:4px;font-size:12px}
+    .card{background:linear-gradient(180deg,var(--card),#0b142c);border:1px solid var(--br);
+      border-radius:14px;padding:14px;margin:12px}
+    label{display:block;color:var(--muted);font-size:13px;margin-bottom:6px}
+    input,select,button{width:100%;font-size:16px;border-radius:12px;border:1px solid var(--br);
+      background:#0b1020;color:var(--ink);padding:12px 12px;outline:none}
+    input:focus,select:focus{border-color:#334155;box-shadow:0 0 0 3px rgba(51,65,85,.35)}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+    .row4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px}
+    .btn{display:inline-flex;justify-content:center;align-items:center;gap:8px}
+    .primary{background:linear-gradient(180deg,#0ea5e9,#0891b2);border:0}
+    .ghost{background:transparent;border:1px dashed #334155}
+    .quick{display:flex;gap:8px;flex-wrap:wrap}
+    .chip{flex:1 1 auto;min-width:46%;padding:10px 12px;border-radius:12px;border:1px dashed #334155;
+      background:#0a1123;color:var(--muted);font-size:13px}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:10px;border-bottom:1px solid var(--br);font-size:14px}
+    th{color:var(--muted);text-align:left}
+    td.r{text-align:right}
+    .kpi{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .box{border:1px solid var(--br);border-radius:12px;padding:10px;background:#0b1020}
+    .small{font-size:12px;color:var(--muted)}
+    .num{font-weight:700;font-size:18px}
+    .bar{height:8px;border-radius:999px;background:#101828;overflow:hidden;border:1px solid #1f2937;margin-top:6px}
+    .bar>span{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#60a5fa)}
+    .footer{position:fixed;left:0;right:0;bottom:0;z-index:5;background:rgba(15,23,42,.96);
+      border-top:1px solid var(--br);padding:10px env(safe-area-inset-left) calc(10px + env(safe-area-inset-bottom)) env(safe-area-inset-right)}
+    .footer .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="app">
+      <h1>Shred Macro Tracker</h1>
+      <div class="pill">Targets: <strong id="tCal">1550</strong> cal • <strong id="tP">135</strong> P • <strong id="tC">75</strong> C • <strong id="tF">60</strong> F</div>
+    </div>
+  </header>
+
+  <main class="app">
+    <section class="card">
+      <label>Meal</label>
+      <select id="meal">
+        <option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option>
+      </select>
+
+      <div style="height:8px"></div>
+      <label>Item</label>
+      <input id="item" placeholder="e.g., 8 oz chicken breast">
+
+      <div style="height:8px"></div>
+      <div class="row4">
+        <div>
+          <label>P (g)</label>
+          <input id="p" type="number" step="0.1" inputmode="decimal" placeholder="0">
+        </div>
+        <div>
+          <label>C (g)</label>
+          <input id="c" type="number" step="0.1" inputmode="decimal" placeholder="0">
+        </div>
+        <div>
+          <label>F (g)</label>
+          <input id="f" type="number" step="0.1" inputmode="decimal" placeholder="0">
+        </div>
+        <div>
+          <label>Calories</label>
+          <input id="kcal" type="number" step="1" inputmode="numeric" placeholder="auto if blank">
+        </div>
+      </div>
+
+      <div style="height:10px"></div>
+      <button class="btn primary" id="addBtn">Add Food</button>
+
+      <div style="height:10px"></div>
+      <div class="small">Tip: leave Calories blank and we’ll auto-calc using 4/4/9.</div>
+
+      <div style="height:14px"></div>
+      <div class="quick">
+        <button class="chip" id="quickChicken">+ 8 oz Chicken • 78P • 520kcal</button>
+        <button class="chip" id="quickYogurt">+ HP Yogurt • 15P • 150kcal</button>
+        <button class="chip" id="quickBroccoli">+ 1 cup Broccoli • 5P • 55kcal</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row" style="grid-template-columns:1fr auto;align-items:center">
+        <div>
+          <strong>Today’s Log</strong> <span class="small" id="todayLabel"></span>
+        </div>
+        <div class="small">
+          <button class="ghost" id="copyYesterday">Copy Yesterday</button>
+          <button class="ghost" id="resetDay">Reset</button>
+        </div>
+      </div>
+
+      <table id="logTable">
+        <thead>
+          <tr><th>Meal</th><th>Item</th><th class="r">P</th><th class="r">C</th><th class="r">F</th><th class="r">kcal</th><th></th></tr>
+        </thead>
+        <tbody></tbody>
+        <tfoot>
+          <tr>
+            <th>Totals</th><th></th>
+            <th class="r" id="totP">0</th>
+            <th class="r" id="totC">0</th>
+            <th class="r" id="totF">0</th>
+            <th class="r" id="totK">0</th>
+            <th></th>
+          </tr>
+        </tfoot>
+      </table>
+    </section>
+
+    <section class="card">
+      <strong>Targets</strong>
+      <div style="height:10px"></div>
+      <div class="row4">
+        <div><label>Calories</label><input id="t_cal" type="number" value="1550"></div>
+        <div><label>Protein</label><input id="t_pro" type="number" value="135"></div>
+        <div><label>Carbs</label><input id="t_car" type="number" value="75"></div>
+        <div><label>Fat</label><input id="t_fat" type="number" value="60"></div>
+      </div>
+      <div style="height:10px"></div>
+      <button class="btn primary" id="saveTargets">Save Targets</button>
+
+      <div style="height:14px"></div>
+      <div class="kpi">
+        <div class="box">
+          <div class="small">Calories</div>
+          <div class="num" id="kpiCal">0 / 1550</div>
+          <div class="bar"><span id="barCal" style="width:0%"></span></div>
+          <div class="small" id="remCal"></div>
+        </div>
+        <div class="box">
+          <div class="small">Protein</div>
+          <div class="num" id="kpiPro">0 / 135g</div>
+          <div class="bar"><span id="barPro" style="width:0%"></span></div>
+          <div class="small" id="remPro"></div>
+        </div>
+        <div class="box">
+          <div class="small">Carbs</div>
+          <div class="num" id="kpiCar">0 / 75g</div>
+          <div class="bar"><span id="barCar" style="width:0%"></span></div>
+          <div class="small" id="remCar"></div>
+        </div>
+        <div class="box">
+          <div class="small">Fat</div>
+          <div class="num" id="kpiFat">0 / 60g</div>
+          <div class="bar"><span id="barFat" style="width:0%"></span></div>
+          <div class="small" id="remFat"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="app">
+      <div class="grid">
+        <button class="btn ghost" id="exportData">Export</button>
+        <button class="btn ghost" id="importData">Import</button>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const $ = s => document.querySelector(s);
+    const $$ = s => document.querySelectorAll(s);
+    const fmtDate = (d=new Date()) => d.toISOString().slice(0,10);
+    const STORAGE_KEY = 'shred_macro_tracker_v1';
+    const TARGET_KEY = 'shred_macro_targets_v1';
+    const defaultTargets = { cal:1550, pro:135, car:75, fat:60 };
+
+    function getTargets(){
+      try { return JSON.parse(localStorage.getItem(TARGET_KEY)) || {...defaultTargets}; }
+      catch { return {...defaultTargets}; }
+    }
+    function setTargets(t){
+      localStorage.setItem(TARGET_KEY, JSON.stringify(t));
+      $('#tCal').textContent = t.cal; $('#tP').textContent = t.pro;
+      $('#tC').textContent = t.car; $('#tF').textContent = t.fat;
+    }
+    function loadAll(){ try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch { return {}; } }
+    function saveAll(all){ localStorage.setItem(STORAGE_KEY, JSON.stringify(all)); }
+    function loadDay(date=fmtDate()){ const all = loadAll(); return all[date] || []; }
+    function saveDay(entries, date=fmtDate()){ const all = loadAll(); all[date] = entries; saveAll(all); }
+    function calcCalories(p,c,f,k){ if(k && +k>0) return +k; return Math.round((+p||0)*4 + (+c||0)*4 + (+f||0)*9); }
+
+    function render(){
+      const today = fmtDate(); $('#todayLabel').textContent = today;
+      const entries = loadDay(today);
+      const tbody = $('#logTable tbody'); tbody.innerHTML = '';
+      let tot = {p:0,c:0,f:0,k:0};
+
+      entries.forEach((e,i)=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${e.meal||''}</td>
+          <td>${e.item||''}</td>
+          <td class="r">${(+e.p).toFixed(1)}</td>
+          <td class="r">${(+e.c).toFixed(1)}</td>
+          <td class="r">${(+e.f).toFixed(1)}</td>
+          <td class="r">${Math.round(+e.k)}</td>
+          <td><button class="ghost" data-i="${i}">✕</button></td>
+        `;
+        tbody.appendChild(tr);
+        tot.p += +e.p; tot.c += +e.c; tot.f += +e.f; tot.k += +e.k;
+      });
+
+      $('#totP').textContent = tot.p.toFixed(1);
+      $('#totC').textContent = tot.c.toFixed(1);
+      $('#totF').textContent = tot.f.toFixed(1);
+      $('#totK').textContent = Math.round(tot.k);
+
+      const T = getTargets();
+      const clamp = n => Math.max(0, Math.min(100, n));
+      const pct = (n,d) => d ? clamp((n/d)*100) : 0;
+
+      $('#kpiCal').textContent = `${Math.round(tot.k)} / ${T.cal}`;
+      $('#kpiPro').textContent = `${Math.round(tot.p)} / ${T.pro}g`;
+      $('#kpiCar').textContent = `${Math.round(tot.c)} / ${T.car}g`;
+      $('#kpiFat').textContent = `${Math.round(tot.f)} / ${T.fat}g`;
+
+      $('#barCal').style.width = pct(tot.k, T.cal) + '%';
+      $('#barPro').style.width = pct(tot.p, T.pro) + '%';
+      $('#barCar').style.width = pct(tot.c, T.car) + '%';
+      $('#barFat').style.width = pct(tot.f, T.fat) + '%';
+
+      const rem = (n,d,u='') => {
+        const r = Math.round((d-n)*10)/10;
+        const cls = r>5 ? 'ok' : (r>-5 ? 'warn' : 'bad');
+        return `<span class="${cls}">${r>0? r+' '+u+' left' : Math.abs(r)+' '+u+' over'}</span>`;
+      };
+      $('#remCal').innerHTML = rem(tot.k,T.cal,'cal');
+      $('#remPro').innerHTML = rem(tot.p,T.pro,'g');
+      $('#remCar').innerHTML = rem(tot.c,T.car,'g');
+      $('#remFat').innerHTML = rem(tot.f,T.fat,'g');
+
+      // wire deletes
+      $$('#logTable tbody button.ghost').forEach(btn=>{
+        btn.addEventListener('click', e=>{
+          const i = +e.currentTarget.dataset.i;
+          const arr = loadDay(today);
+          arr.splice(i,1);
+          saveDay(arr, today);
+          render();
+        })
+      });
+    }
+
+    // Init
+    (function init(){
+      const T = getTargets();
+      setTargets(T);
+      $('#t_cal').value=T.cal; $('#t_pro').value=T.pro; $('#t_car').value=T.car; $('#t_fat').value=T.fat;
+      render();
+    })();
+
+    // Events
+    $('#addBtn').addEventListener('click', ()=>{
+      const meal = $('#meal').value.trim();
+      const item = $('#item').value.trim();
+      const p = parseFloat($('#p').value||0);
+      const c = parseFloat($('#c').value||0);
+      const f = parseFloat($('#f').value||0);
+      const k = calcCalories(p,c,f,$('#kcal').value);
+      const today = fmtDate();
+      const arr = loadDay(today);
+      arr.push({meal,item,p,c,f,k});
+      saveDay(arr,today);
+      $('#item').value=''; $('#p').value=''; $('#c').value=''; $('#f').value=''; $('#kcal').value='';
+      render();
+    });
+
+    $('#saveTargets').addEventListener('click', ()=>{
+      const t = {
+        cal: parseInt($('#t_cal').value||1550,10),
+        pro: parseInt($('#t_pro').value||135,10),
+        car: parseInt($('#t_car').value||75,10),
+        fat: parseInt($('#t_fat').value||60,10),
+      };
+      setTargets(t); render();
+    });
+
+    $('#resetDay').addEventListener('click', ()=>{
+      if(!confirm("Reset today's log?")) return;
+      const all = loadAll(); all[fmtDate()] = [];
+      saveAll(all); render();
+    });
+
+    $('#exportData').addEventListener('click', ()=>{
+      const all = localStorage.getItem(STORAGE_KEY) || '{}';
+      const blob = new Blob([all], {type:'application/json'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'shred_macro_data.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    $('#importData').addEventListener('click', ()=>{
+      const inp = document.createElement('input');
+      inp.type = 'file'; inp.accept = '.json,application/json';
+      inp.onchange = e => {
+        const file = e.target.files[0]; if(!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(reader.result);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            render(); alert('Data imported.');
+          } catch {
+            alert('Invalid JSON file.');
+          }
+        };
+        reader.readAsText(file);
+      };
+      inp.click();
+    });
+
+    $('#copyYesterday').addEventListener('click', ()=>{
+      const all = loadAll();
+      const today = fmtDate();
+      const y = new Date(); y.setDate(y.getDate()-1);
+      const yesterday = fmtDate(y);
+      const yEntries = all[yesterday] || [];
+      if (yEntries.length === 0){ alert('No entries for yesterday.'); return; }
+      const arr = loadDay(today);
+      saveDay(arr.concat(yEntries), today);
+      render();
+    });
+
+    // Quick adds
+    const addQuick = (meal,item,p,c,f,k)=>{
+      const today = fmtDate();
+      const arr = loadDay(today);
+      arr.push({meal,item,p,c,f,k});
+      saveDay(arr,today); render();
+    };
+    $('#quickChicken').addEventListener('click', ()=> addQuick('Dinner','8 oz Chicken Breast',78,32,8,520));
+    $('#quickYogurt').addEventListener('click', ()=> addQuick('Breakfast','High-Protein Yogurt',15,12,2,150));
+    $('#quickBroccoli').addEventListener('click', ()=> addQuick('Dinner','1 cup Broccoli',5,11,0,55));
+  </script>
+</body>
+</html>
